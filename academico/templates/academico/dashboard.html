@@ -1,0 +1,196 @@
+{% extends "academico/base.html" %}
+{% block title %}Dashboard Académico{% endblock %}
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Dashboard de Análisis Académico</h1>
+    <p class="text-sm text-slate-500">Resumen automático actualizado al modificar calificaciones (nota mínima aprobatoria: {{ nota_aprobacion }}).</p>
+  </div>
+  <form method="get" class="flex items-center gap-2">
+    <select name="periodo" onchange="this.form.submit()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+      <option value="">Todos los periodos</option>
+      {% for val, label in periodos_choices %}
+        <option value="{{ val }}" {% if periodo == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<!-- Tarjetas KPI -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Estudiantes registrados</p>
+    <p class="text-3xl font-bold text-indigo-900 mt-1">{{ total_estudiantes }}</p>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Aprobados / Reprobados</p>
+    <p class="text-2xl font-bold mt-1">
+      <span class="text-emerald-600">{{ aprobados }}</span>
+      <span class="text-slate-400 mx-1">/</span>
+      <span class="text-rose-600">{{ reprobados }}</span>
+    </p>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Mejor promedio institucional</p>
+    {% if mejor_institucional %}
+      <p class="text-lg font-bold text-slate-900 mt-1 truncate">{{ mejor_institucional.estudiante.nombre_completo }}</p>
+      <p class="text-sm font-semibold text-emerald-600">{{ mejor_institucional.promedio }} · {{ mejor_institucional.estudiante.grado.nombre }}</p>
+    {% else %}
+      <p class="text-sm text-slate-400 mt-2">Sin notas aún</p>
+    {% endif %}
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Requieren acompañamiento</p>
+    <p class="text-3xl font-bold text-rose-600 mt-1">{{ riesgo|length }}</p>
+  </div>
+</div>
+
+<!-- Comparativa de los 2 grados -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+  {% for r in resumen_grados %}
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <div class="flex items-center justify-between">
+      <h2 class="font-semibold text-slate-900 text-lg">{{ r.grado.nombre }}</h2>
+      <span class="text-xs bg-indigo-50 text-indigo-700 font-semibold px-2.5 py-1 rounded-full">{{ r.cantidad }} estudiantes</span>
+    </div>
+    <p class="text-sm text-slate-500 mt-2">Promedio general del grado: <strong class="text-indigo-900 text-lg">{{ r.promedio }}</strong></p>
+    <p class="text-sm text-slate-600 mt-1">
+      Mejor promedio:
+      {% if r.mejor %}
+        <strong>{{ r.mejor.estudiante.nombre_completo }}</strong> ({{ r.mejor.promedio }})
+      {% else %}
+        <span class="text-slate-400">Sin registros</span>
+      {% endif %}
+    </p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Gráficos Chart.js -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <h3 class="font-semibold text-slate-900 mb-3">Comparativa entre Grados</h3>
+    <canvas id="chartGrados" height="200"></canvas>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <h3 class="font-semibold text-slate-900 mb-3">Aprobación vs Reprobación</h3>
+    <canvas id="chartAprob" height="200"></canvas>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <h3 class="font-semibold text-slate-900 mb-3">Materias con menor rendimiento</h3>
+    <canvas id="chartMaterias" height="200"></canvas>
+  </div>
+</div>
+
+<!-- Ranking y Alertas -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <h3 class="font-semibold text-slate-900 mb-3">Ranking de Mejores Promedios</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
+          <tr>
+            <th class="py-2 pr-2">#</th>
+            <th class="py-2 pr-2">Estudiante</th>
+            <th class="py-2 pr-2">Grado</th>
+            <th class="py-2 text-right">Promedio</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for item in ranking %}
+          <tr>
+            <td class="py-2 pr-2 font-semibold text-slate-500">{{ forloop.counter }}</td>
+            <td class="py-2 pr-2 font-medium text-slate-900">
+              <a href="{% url 'academico:boletin_detalle' item.estudiante.id %}" class="hover:text-indigo-700 hover:underline">
+                {{ item.estudiante.nombre_completo }}
+              </a>
+            </td>
+            <td class="py-2 pr-2 text-slate-600">{{ item.estudiante.grado.nombre }} - {{ item.estudiante.grupo }}</td>
+            <td class="py-2 text-right font-bold text-indigo-800">{{ item.promedio }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="py-4 text-center text-slate-400">Sin calificaciones registradas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <h3 class="font-semibold text-rose-700 mb-3">Estudiantes que requieren acompañamiento (&lt; {{ nota_aprobacion }})</h3>
+    <div class="space-y-3">
+      {% for item in riesgo %}
+      <div class="rounded-lg border border-rose-200 bg-rose-50/60 p-3">
+        <div class="flex items-center justify-between">
+          <a href="{% url 'academico:boletin_detalle' item.estudiante.id %}" class="font-semibold text-slate-900 hover:underline">
+            {{ item.estudiante.nombre_completo }}
+          </a>
+          <span class="text-sm font-bold text-rose-700">Promedio: {{ item.promedio }}</span>
+        </div>
+        <p class="text-xs text-slate-600 mt-0.5">{{ item.estudiante.grado.nombre }} - Grupo {{ item.estudiante.grupo }}</p>
+        {% if item.materias_bajas %}
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          {% for mb in item.materias_bajas %}
+            <span class="text-xs bg-white border border-rose-200 text-rose-700 px-2 py-0.5 rounded-full">
+              {{ mb.materia }}: {{ mb.promedio }}
+            </span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+        Ningún estudiante presenta promedio inferior a {{ nota_aprobacion }} en este periodo.
+      </p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+  const gradosLabels = {{ chart_grados_labels|safe }};
+  const gradosValues = {{ chart_grados_values|safe }};
+  const aprobData = {{ chart_aprob_data|safe }};
+  const materiasLabels = {{ chart_materias_labels|safe }};
+  const materiasValues = {{ chart_materias_values|safe }};
+
+  new Chart(document.getElementById('chartGrados'), {
+    type: 'bar',
+    data: {
+      labels: gradosLabels,
+      datasets: [{
+        label: 'Promedio general',
+        data: gradosValues,
+        backgroundColor: ['#4338ca', '#0d9488'],
+        borderRadius: 6
+      }]
+    },
+    options: { scales: { y: { beginAtZero: true, max: 5 } }, plugins: { legend: { display: false } } }
+  });
+
+  new Chart(document.getElementById('chartAprob'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Aprobados', 'Reprobados'],
+      datasets: [{
+        data: aprobData,
+        backgroundColor: ['#10b981', '#e11d48']
+      }]
+    }
+  });
+
+  new Chart(document.getElementById('chartMaterias'), {
+    type: 'bar',
+    data: {
+      labels: materiasLabels,
+      datasets: [{
+        label: 'Promedio',
+        data: materiasValues,
+        backgroundColor: '#f59e0b',
+        borderRadius: 6
+      }]
+    },
+    options: { indexAxis: 'y', scales: { x: { beginAtZero: true, max: 5 } }, plugins: { legend: { display: false } } }
+  });
+</script>
+{% endblock %}

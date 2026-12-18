@@ -1,0 +1,39 @@
+{% extends "academico/base.html" %}
+{% block title %}Boletines Digitales{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold text-slate-900 mb-1">Módulo de Boletines Digitales</h1>
+<p class="text-sm text-slate-500 mb-5">Consulta el boletín individual por periodo y descárgalo en PDF.</p>
+
+<form method="get" class="bg-white rounded-xl border border-slate-200 p-4 mb-5 flex flex-col sm:flex-row gap-3 shadow-sm">
+  <input type="text" name="q" value="{{ q }}" placeholder="Buscar estudiante..."
+    class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+  <select name="grado" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    <option value="">Todos los grados</option>
+    {% for g in grados %}
+      <option value="{{ g.id }}" {% if grado_id == g.id|stringformat:"s" %}selected{% endif %}>{{ g.nombre }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Buscar</button>
+</form>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for est in estudiantes %}
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+    <div>
+      <h2 class="font-bold text-slate-900">{{ est.nombre_completo }}</h2>
+      <p class="text-xs text-slate-500 mt-0.5">ID: {{ est.identificacion }} · {{ est.grado.nombre }} - Grupo {{ est.grupo }}</p>
+    </div>
+    <div class="flex items-center gap-2 mt-4">
+      <a href="{% url 'academico:boletin_detalle' est.id %}" class="flex-1 text-center bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-2 rounded-lg text-xs font-medium">
+        Ver boletín
+      </a>
+      <a href="{% url 'academico:boletin_pdf' est.id %}" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs font-medium">
+        PDF
+      </a>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-slate-400">No hay estudiantes registrados.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "academico/base.html" %}
+{% block title %}Registro de Calificaciones{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold text-slate-900 mb-1">Módulo de Calificaciones</h1>
+<p class="text-sm text-slate-500 mb-5">Selecciona grado, grupo, materia y periodo para registrar notas ({{ nota_minima }} a {{ nota_maxima }}). El promedio se calcula automáticamente.</p>
+
+<form method="get" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mb-6 grid grid-cols-1 sm:grid-cols-5 gap-3">
+  <select name="grado" onchange="this.form.submit()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    <option value="">Selecciona un grado</option>
+    {% for g in grados %}
+      <option value="{{ g.id }}" {% if grado_id == g.id|stringformat:"s" %}selected{% endif %}>{{ g.nombre }}</option>
+    {% endfor %}
+  </select>
+  <select name="grupo" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    <option value="">Todos los grupos</option>
+    {% for grp in grupos_grado %}
+      <option value="{{ grp }}" {% if grupo == grp %}selected{% endif %}>Grupo {{ grp }}</option>
+    {% endfor %}
+  </select>
+  <select name="materia" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    <option value="">Selecciona materia</option>
+    {% for m in materias_grado %}
+      <option value="{{ m.id }}" {% if materia_id == m.id|stringformat:"s" %}selected{% endif %}>{{ m.nombre }}</option>
+    {% endfor %}
+  </select>
+  <select name="periodo" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    {% for val, label in periodos_choices %}
+      <option value="{{ val }}" {% if periodo == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg px-4 py-2 text-sm font-medium">
+    Cargar listado
+  </button>
+</form>
+
+{% if materia_sel %}
+<div class="space-y-4">
+  {% for fila in filas %}
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+      <div>
+        <h2 class="font-bold text-slate-900">{{ fila.estudiante.nombre_completo }}</h2>
+        <p class="text-xs text-slate-500">ID: {{ fila.estudiante.identificacion }} · Grupo {{ fila.estudiante.grupo }} · {{ materia_sel.nombre }} (Periodo {{ periodo }})</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-sm font-semibold text-slate-700">Promedio: <strong class="text-indigo-900 text-lg">{% if fila.promedio != None %}{{ fila.promedio }}{% else %}—{% endif %}</strong></span>
+        {% if fila.estado == "Aprobado" %}
+          <span class="px-2.5 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700 font-semibold">Aprobado</span>
+        {% elif fila.estado == "Reprobado" %}
+          <span class="px-2.5 py-1 text-xs rounded-full bg-rose-100 text-rose-700 font-semibold">Reprobado</span>
+        {% else %}
+          <span class="px-2.5 py-1 text-xs rounded-full bg-slate-100 text-slate-600 font-medium">Sin notas</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if fila.notas %}
+    <div class="flex flex-wrap gap-2 py-3">
+      {% for n in fila.notas %}
+      <a href="{% url 'academico:nota_editar' n.id %}" title="Clic para editar nota"
+        class="inline-flex items-center gap-1.5 text-xs bg-slate-100 hover:bg-indigo-100 border border-slate-200 px-3 py-1.5 rounded-lg transition">
+        <span class="text-slate-600">{{ n.concepto }}:</span>
+        <strong class="text-slate-900">{{ n.valor }}</strong>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" class="mt-2 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+      {% csrf_token %}
+      <input type="hidden" name="estudiante_id" value="{{ fila.estudiante.id }}" />
+      <input type="hidden" name="materia_id" value="{{ materia_sel.id }}" />
+      <input type="hidden" name="periodo" value="{{ periodo }}" />
+      <input type="text" name="concepto" required placeholder="Concepto (Ej: Taller 2, Quiz 1)"
+        class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <input type="number" name="valor" required step="0.1" min="{{ nota_minima }}" max="{{ nota_maxima }}"
+        placeholder="Nota ({{ nota_minima }}-{{ nota_maxima }})"
+        class="w-full sm:w-36 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">
+        + Registrar nota
+      </button>
+    </form>
+  </div>
+  {% empty %}
+  <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-400">
+    No hay estudiantes registrados para los filtros seleccionados.
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

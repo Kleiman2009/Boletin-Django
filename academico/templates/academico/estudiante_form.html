@@ -1,0 +1,21 @@
+{% extends "academico/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<div class="max-w-xl mx-auto bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+  <h1 class="text-xl font-bold text-slate-900 mb-4">{{ titulo }}</h1>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="flex items-center gap-3 pt-2">
+      <button type="submit" class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-lg text-sm font-medium">Guardar</button>
+      <a href="{% url 'academico:estudiantes_list' %}" class="text-sm text-slate-600 hover:underline">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

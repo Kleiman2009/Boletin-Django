@@ -1,0 +1,100 @@
+{% extends "academico/base.html" %}
+{% block title %}Boletín de {{ estudiante.nombre_completo }}{% endblock %}
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+  <div>
+    <a href="{% url 'academico:boletines_list' %}" class="text-xs text-indigo-700 hover:underline">← Volver a boletines</a>
+    <h1 class="text-2xl font-bold text-slate-900 mt-1">Boletín Académico Digital</h1>
+    <p class="text-sm text-slate-500">{{ periodo_label }}</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <form method="get" class="flex items-center gap-2">
+      <select name="periodo" onchange="this.form.submit()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">Acumulado anual</option>
+        {% for val, label in periodos_choices %}
+          <option value="{{ val }}" {% if periodo == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <a href="{% url 'academico:boletin_pdf' estudiante.id %}{% if periodo %}?periodo={{ periodo }}{% endif %}"
+      class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+      Descargar PDF
+    </a>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-6">
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 pb-5 border-b border-slate-200 text-sm">
+    <div>
+      <p class="text-xs text-slate-500 uppercase">Estudiante</p>
+      <p class="font-bold text-slate-900 mt-0.5">{{ estudiante.nombre_completo }}</p>
+    </div>
+    <div>
+      <p class="text-xs text-slate-500 uppercase">Identificación</p>
+      <p class="font-mono text-slate-900 mt-0.5">{{ estudiante.identificacion }}</p>
+    </div>
+    <div>
+      <p class="text-xs text-slate-500 uppercase">Grado y Grupo</p>
+      <p class="font-semibold text-slate-900 mt-0.5">{{ estudiante.grado.nombre }} — Grupo {{ estudiante.grupo }}</p>
+    </div>
+    <div>
+      <p class="text-xs text-slate-500 uppercase">Promedio general</p>
+      <p class="text-xl font-bold {% if promedio_general != None and promedio_general < nota_aprobacion %}text-rose-600{% else %}text-indigo-900{% endif %}">
+        {% if promedio_general != None %}{{ promedio_general }}{% else %}Sin notas{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto mt-5">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-indigo-950 text-white text-xs uppercase">
+        <tr>
+          <th class="px-4 py-3">Materia</th>
+          <th class="px-4 py-3">Notas registradas</th>
+          <th class="px-4 py-3 text-center">Promedio</th>
+          <th class="px-4 py-3 text-center">Estado</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        {% for fila in filas %}
+        <tr>
+          <td class="px-4 py-3 font-semibold text-slate-900">{{ fila.materia.nombre }}</td>
+          <td class="px-4 py-3 text-slate-600">
+            {% for n in fila.notas %}
+              <span class="inline-block bg-slate-100 rounded px-2 py-0.5 mr-1 mb-1 text-xs">
+                {{ n.concepto }} (P{{ n.periodo }}): <strong>{{ n.valor }}</strong>
+              </span>
+            {% empty %}
+              <span class="text-slate-400">Sin calificaciones</span>
+            {% endfor %}
+          </td>
+          <td class="px-4 py-3 text-center font-bold text-indigo-900">
+            {% if fila.promedio != None %}{{ fila.promedio }}{% else %}—{% endif %}
+          </td>
+          <td class="px-4 py-3 text-center">
+            {% if fila.estado == "Aprobado" %}
+              <span class="px-2.5 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-700 font-semibold">Aprobado</span>
+            {% elif fila.estado == "Reprobado" %}
+              <span class="px-2.5 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-semibold">Reprobado</span>
+            {% else %}
+              <span class="px-2.5 py-0.5 text-xs rounded-full bg-slate-100 text-slate-500">Sin notas</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+  <h2 class="font-semibold text-slate-900 mb-3">Observaciones académicas del periodo</h2>
+  <form method="post" class="space-y-3">
+    {% csrf_token %}
+    {{ form_obs.texto }}
+    <button type="submit" class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-lg text-sm font-medium">
+      Guardar observaciones
+    </button>
+  </form>
+</div>
+{% endblock %}

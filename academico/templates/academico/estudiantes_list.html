@@ -1,0 +1,72 @@
+{% extends "academico/base.html" %}
+{% block title %}Estudiantes{% endblock %}
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Módulo de Estudiantes</h1>
+    <p class="text-sm text-slate-500">Consulta, búsqueda y actualización de estudiantes matriculados.</p>
+  </div>
+  <a href="{% url 'academico:estudiante_create' %}" class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-lg text-sm font-medium text-center">
+    + Nuevo estudiante
+  </a>
+</div>
+
+<form method="get" class="bg-white rounded-xl border border-slate-200 p-4 mb-5 grid grid-cols-1 sm:grid-cols-4 gap-3 shadow-sm">
+  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por nombre o identificación"
+    class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+  <select name="grado" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    <option value="">Todos los grados</option>
+    {% for g in grados %}
+      <option value="{{ g.id }}" {% if grado_id == g.id|stringformat:"s" %}selected{% endif %}>{{ g.nombre }}</option>
+    {% endfor %}
+  </select>
+  <select name="grupo" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    <option value="">Todos los grupos</option>
+    {% for grp in grupos %}
+      <option value="{{ grp }}" {% if grupo == grp %}selected{% endif %}>Grupo {{ grp }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-4 py-2 text-sm font-medium">
+    Filtrar
+  </button>
+</form>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm text-left">
+    <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+      <tr>
+        <th class="px-4 py-3">Identificación</th>
+        <th class="px-4 py-3">Nombres y apellidos</th>
+        <th class="px-4 py-3">Grado</th>
+        <th class="px-4 py-3">Grupo</th>
+        <th class="px-4 py-3">Estado</th>
+        <th class="px-4 py-3 text-right">Acciones</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for est in estudiantes %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 font-mono text-slate-700">{{ est.identificacion }}</td>
+        <td class="px-4 py-3 font-medium text-slate-900">{{ est.nombre_completo }}</td>
+        <td class="px-4 py-3">{{ est.grado.nombre }}</td>
+        <td class="px-4 py-3">{{ est.grupo }}</td>
+        <td class="px-4 py-3">
+          {% if est.activo %}
+            <span class="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-700 font-medium">Activo</span>
+          {% else %}
+            <span class="px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-600 font-medium">Inactivo</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+          <a href="{% url 'academico:estudiante_edit' est.id %}" class="text-indigo-700 hover:underline font-medium">Editar</a>
+          <a href="{% url 'academico:estudiante_historial' est.id %}" class="text-slate-600 hover:underline">Historial</a>
+          <a href="{% url 'academico:boletin_detalle' est.id %}" class="text-teal-700 hover:underline">Boletín</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No se encontraron estudiantes.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
